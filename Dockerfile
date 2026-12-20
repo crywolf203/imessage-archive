@@ -1,7 +1,7 @@
 ARG IMESSAGE_EXPORTER_VERSION=4.3.0
 ARG NETMUXD_REV=3771657a20f3880c287551ea716762f1d52dded5
 
-FROM rust:1-bookworm AS wifi-builder
+FROM rust:1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS wifi-builder
 ARG NETMUXD_REV
 RUN apt-get update && apt-get install -y --no-install-recommends cmake pkg-config \
     && rm -rf /var/lib/apt/lists/*
@@ -14,7 +14,7 @@ RUN git clone https://github.com/jkcoxson/netmuxd.git netmuxd \
     && cargo test --release --locked --no-default-features --lib devices::wire_address_tests \
     && cargo build --release --locked --no-default-features
 
-FROM debian:bookworm-slim AS wifi-discovery
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS wifi-discovery
 ARG NETMUXD_REV
 LABEL org.opencontainers.image.title="iMessage Archive Wi-Fi discovery" \
       org.opencontainers.image.licenses="LGPL-2.1-only" \
@@ -28,18 +28,18 @@ COPY wifi-entrypoint.sh /wifi-entrypoint.sh
 RUN chmod +x /wifi-entrypoint.sh
 ENTRYPOINT ["/usr/bin/tini", "--", "/wifi-entrypoint.sh"]
 
-FROM rust:1-bookworm AS exporter-builder
+FROM rust:1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS exporter-builder
 ARG IMESSAGE_EXPORTER_VERSION
 RUN cargo install imessage-exporter --version "${IMESSAGE_EXPORTER_VERSION}" --locked
 
-FROM python:3.13-slim-bookworm AS wifi-python-builder
+FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7 AS wifi-python-builder
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential \
     && rm -rf /var/lib/apt/lists/*
 COPY app/wifi-requirements.txt /build/wifi-requirements.txt
 RUN python -m venv /opt/wifi \
     && /opt/wifi/bin/pip install --no-cache-dir -r /build/wifi-requirements.txt
 
-FROM python:3.13-slim-bookworm
+FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7
 
 ARG APP_VERSION=4.0.1
 ARG IMESSAGE_EXPORTER_VERSION
